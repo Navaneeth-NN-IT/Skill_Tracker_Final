@@ -37,8 +37,8 @@ public class EmployeeController {
 
     /**
      * Retrieves a paginated and sorted list of all employees.
-     * This endpoint manually processes the sorting parameters to allow sorting on nested properties
-     * of the related User entity (e.g., 'name', 'email').
+     * This endpoint manually processes sorting parameters to allow sorting on nested properties
+     * of the related User entity (e.g., 'name' or 'email').
      *
      * @param pageable Automatically constructed by Spring from URL parameters like ?page=0&size=5&sort=name,asc.
      *                 The @PageableDefault sets a safe default sorting order.
@@ -48,7 +48,6 @@ public class EmployeeController {
     public ResponseEntity<Page<EmployeeDto>> getAllEmployees(
             @PageableDefault(sort = "user.name", direction = Sort.Direction.ASC) Pageable pageable) {
         
-        // --- FIX FOR NESTED SORTING ---
         // This block translates simple sort fields like 'name' into the correct JPA path 'user.name'.
         List<Sort.Order> processedOrders = pageable.getSort().stream()
             .map(order -> {
@@ -73,12 +72,22 @@ public class EmployeeController {
         return ResponseEntity.ok(employeeService.getAllEmployees(processedPageable));
     }
 
+    /**
+     * Retrieves a complete, non-paginated list of all employees.
+     * This is used for populating UI elements like dropdowns where all options are needed at once.
+     * @return A ResponseEntity containing a List of all EmployeeDtos.
+     */
+    @GetMapping("/list")
+    public ResponseEntity<List<EmployeeDto>> getAllEmployeesList() {
+        return ResponseEntity.ok(employeeService.getAllEmployeesList());
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<EmployeeDto> getEmployeeById(@PathVariable Long id) {
         return ResponseEntity.ok(employeeService.getEmployeeById(id));
     }
 
-    @PreAuthorize("hasAuthority('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}")
     public ResponseEntity<EmployeeDto> updateEmployee(@PathVariable Long id,
                                                       @RequestParam(required = false) Long departmentId,
@@ -87,14 +96,14 @@ public class EmployeeController {
         return ResponseEntity.ok(updatedEmployee);
     }
 
-    @PreAuthorize("hasAuthority('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/{id}/skills")
     public ResponseEntity<EmployeeDto> assignSkill(@PathVariable Long id, @RequestBody AssignSkillRequest request) {
         EmployeeDto updatedEmployee = employeeService.assignSkillToEmployee(id, request.getSkillId());
         return ResponseEntity.ok(updatedEmployee);
     }
 
-    @PreAuthorize("hasAuthority('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{employeeId}/skills/{skillId}")
     public ResponseEntity<String> removeSkill(@PathVariable Long employeeId, @PathVariable Long skillId) {
         employeeService.removeSkillFromEmployee(employeeId, skillId);

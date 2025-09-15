@@ -1,10 +1,11 @@
 package com.example.skill_tracker_project.service;
 
-import com.example.skill_tracker_project.dto.EmployeeDto;
+import java.util.List;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
-import java.util.List;
+import com.example.skill_tracker_project.dto.EmployeeDto;
 
 public interface EmployeeService {
 
@@ -66,4 +67,7 @@ public interface EmployeeService {
      * @return a List of EmployeeDtos in the department.
      */
     List<EmployeeDto> searchEmployeesByDepartment(Long departmentId);
+
+
+    List<EmployeeDto> getAllEmployeesList(); // <-- ADD THIS NEW METHOD
 }

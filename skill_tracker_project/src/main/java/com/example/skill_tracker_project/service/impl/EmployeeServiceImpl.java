@@ -45,11 +45,11 @@ public class EmployeeServiceImpl implements EmployeeService {
     @Transactional(readOnly = true)
     public Page<EmployeeDto> getAllEmployees(Pageable pageable) {
         Page<Employee> employeePage = employeeRepository.findAll(pageable);
-        return employeePage.map(this::mapToDto); // Use the built-in map function of the Page object
+        return employeePage.map(this::mapToDto);
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true) // <-- THIS ANNOTATION IS THE FIX
     public EmployeeDto getEmployeeById(Long employeeId) {
         Employee employee = employeeRepository.findById(employeeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee", "id", employeeId));
@@ -78,8 +78,8 @@ public class EmployeeServiceImpl implements EmployeeService {
             employee.setManager(null);
         }
 
-        Employee updatedEmployee = employeeRepository.save(employee);
-        return mapToDto(updatedEmployee);
+        employeeRepository.save(employee);
+        return mapToDto(employee);
     }
 
     @Override
@@ -100,7 +100,6 @@ public class EmployeeServiceImpl implements EmployeeService {
         employee.getEmployeeSkills().add(employeeSkill);
         
         employeeRepository.save(employee);
-
         return mapToDto(employee);
     }
 
@@ -127,7 +126,14 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .map(this::mapToDto)
                 .collect(Collectors.toList());
     }
-
+     // --- ADD THIS NEW METHOD IMPLEMENTATION ---
+    @Override
+    @Transactional(readOnly = true)
+    public List<EmployeeDto> getAllEmployeesList() {
+        return employeeRepository.findAll().stream()
+                .map(this::mapToDto)
+                .collect(Collectors.toList());
+    }
     private EmployeeDto mapToDto(Employee employee) {
         EmployeeDto dto = new EmployeeDto();
         dto.setId(employee.getId());

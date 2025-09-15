@@ -34,36 +34,40 @@ public class SecurityConfig {
         return configuration.getAuthenticationManager();
     }
 
-   // In src/main/java/com/example/skill_tracker_project/security/SecurityConfig.java
-
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
-        http.csrf(csrf -> csrf.disable())
+        // --- THIS IS THE COMPLETE AND CORRECTED CONFIGURATION ---
+        http
+            // 1. Disable CSRF (Cross-Site Request Forgery) protection, as it's not needed for stateless JWT APIs
+            .csrf(csrf -> csrf.disable())
+
+            // 2. Set the session management to STATELESS. This is crucial.
+            // It tells Spring Security not to create or use HTTP sessions, which also disables session-based CSRF.
+            .sessionManagement(session -> session
+                .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+
+            // 3. Define authorization rules for all HTTP requests
             .authorizeHttpRequests((authorize) ->
                 authorize
-                    // --- THIS IS THE FINAL FIX FOR SWAGGER ---
-                    // Allow public access to Swagger UI, its resources, and the API documentation JSON
+                    // Allow public access to Swagger UI and its API docs
                     .requestMatchers(
                         "/swagger-ui/**",
                         "/swagger-ui.html",
-                        "/v3/api-docs/**", // Permit access to the main docs URL and any sub-paths
-                        "/v3/api-docs"      // Explicitly permit the base docs URL as well
+                        "/v3/api-docs/**"
                     ).permitAll()
                     
                     // Allow public access to authentication endpoints
                     .requestMatchers("/api/auth/**").permitAll()
                     
-                    // Explicitly allow all OPTIONS requests for CORS preflight
+                    // Allow all OPTIONS requests for CORS preflight checks
                     .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                     
-                    // All other requests to any endpoint must be authenticated
+                    // All other requests must be authenticated
                     .anyRequest().authenticated()
-            )
-            .sessionManagement(session -> session
-                .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             );
 
+        // 4. Add our custom JWT filter to run before the standard authentication filter
         http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
